@@ -202,7 +202,11 @@ const norm=s=>String(s||'').toUpperCase().replace(/[^A-Z0-9]/g,'');
 async function loadData(force){
   if(dataBusy||(!force&&Date.now()-dataAt<20000))return;dataBusy=true;
   try{
-    const d=await api('data');TABS=d.tabs||TABS;SEL=d.sel||SEL;ls.set('sc-tabs',JSON.stringify(SEL));
+    const d=await api('data');TABS=d.tabs||TABS;SEL=d.sel||SEL;
+    let known=null;try{known=JSON.parse(ls.get('sc-known')||'null')}catch{}ls.set('sc-known',JSON.stringify(TABS.map(t=>t.id)));
+    const nw=Array.isArray(known)?TABS.map(t=>t.id).filter(id=>!known.includes(id)&&!SEL.includes(id)):[];   // แท็บใหม่ → เลือกให้อัตโนมัติ
+    ls.set('sc-tabs',JSON.stringify(SEL.concat(nw)));
+    if(nw.length){SEL=SEL.concat(nw);setTimeout(()=>loadData(true),0)}
     ROWS=d.rows||[];IDX={};ROWS.forEach(r=>{const k=norm(r[0]);(IDX[k]=IDX[k]||[]).push(r)});dataAt=Date.now();drawTabs();
     $('#info').textContent=`มีเลขพัสดุให้เทียบ ${Object.keys(IDX).length.toLocaleString()} รายการ (จากอีเมล "ส่งสำเร็จ") · อัปเดต ${new Date().toLocaleTimeString('th-TH',{hour:'2-digit',minute:'2-digit'})}`;
   }catch(e){$('#info').textContent='โหลดข้อมูลไม่สำเร็จ: '+e.message}
