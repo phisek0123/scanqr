@@ -159,6 +159,10 @@ const touch=()=>{lastAct=Date.now();ls.set('sc-act',String(lastAct))};
 setInterval(()=>{if(PIN&&Date.now()-lastAct>IDLE)logout('ออกจากระบบอัตโนมัติ เพราะไม่ได้ใช้งานเกิน 12 นาที')},20000);
 
 async function api(action,extra){
+  if(action==='mark'){try{return await api1(action,extra)}catch(e){if(!/ล็อก|lock/i.test(e.message))throw e;await new Promise(z=>setTimeout(z,800));return api1(action,extra)}}
+  return api1(action,extra);
+}
+async function api1(action,extra){
   if(!API)throw new Error('ยังไม่ได้ใส่ลิงก์ระบบ');
   const r=await fetch(API,{method:'POST',body:JSON.stringify(Object.assign({action,pin:PIN,tabs:SEL},extra||{}))});
   const d=await r.json();
